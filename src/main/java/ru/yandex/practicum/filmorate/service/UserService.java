@@ -2,6 +2,7 @@ package ru.yandex.practicum.filmorate.service;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
@@ -20,7 +21,7 @@ public class UserService {
     private final UserStorage userStorage;
 
     @Autowired
-    public UserService(UserStorage userStorage) {
+    public UserService(@Qualifier("userDbStorage") UserStorage userStorage) {
         this.userStorage = userStorage;
     }
 
@@ -60,10 +61,9 @@ public class UserService {
         if (userId == friendId) {
             throw new ValidationException("Нельзя добавить себя в друзья");
         }
-        User user = findById(userId);
-        User friend = findById(friendId);
-        user.getFriends().add(friendId);
-        friend.getFriends().add(userId);
+        findById(userId);
+        findById(friendId);
+        userStorage.addFriend(userId, friendId);
         log.info("Пользователь id={} добавил в друзья id={}", userId, friendId);
     }
 
@@ -72,10 +72,9 @@ public class UserService {
         if (userId == friendId) {
             throw new ValidationException("Нельзя удалить себя из друзей");
         }
-        User user = findById(userId);
-        User friend = findById(friendId);
-        user.getFriends().remove(friendId);
-        friend.getFriends().remove(userId);
+        findById(userId);
+        findById(friendId);
+        userStorage.removeFriend(userId, friendId);
         log.info("Пользователь id={} удалил из друзей id={}", userId, friendId);
     }
 
@@ -83,6 +82,7 @@ public class UserService {
         log.info("Получение друзей пользователя id={}", userId);
         User user = findById(userId);
         return user.getFriends().stream()
+                .sorted()
                 .map(this::findById)
                 .collect(Collectors.toList());
     }
@@ -96,6 +96,7 @@ public class UserService {
         User other = findById(otherId);
         return user.getFriends().stream()
                 .filter(other.getFriends()::contains)
+                .sorted()
                 .map(this::findById)
                 .collect(Collectors.toList());
     }

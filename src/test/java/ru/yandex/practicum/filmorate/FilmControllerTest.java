@@ -20,7 +20,12 @@ class FilmControllerTest {
 
     @BeforeEach
     void setUp() {
-        FilmService filmService = new FilmService(new InMemoryFilmStorage(), new InMemoryUserStorage());
+        FilmService filmService = new FilmService(
+                new InMemoryFilmStorage(),
+                new InMemoryUserStorage(),
+                null,
+                null
+        );
         controller = new FilmController(filmService);
     }
 

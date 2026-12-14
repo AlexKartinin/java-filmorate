@@ -1,6 +1,7 @@
 package ru.yandex.practicum.filmorate.storage.film;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import ru.yandex.practicum.filmorate.model.Film;
 
@@ -14,6 +15,7 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @Component
+@Qualifier("inMemoryFilmStorage")
 public class InMemoryFilmStorage implements FilmStorage {
 
     private final Map<Integer, Film> films = new HashMap<>();
@@ -29,6 +31,10 @@ public class InMemoryFilmStorage implements FilmStorage {
 
     @Override
     public Film update(Film film) {
+        Film existing = films.get(film.getId());
+        if (existing != null) {
+            film.setLikes(existing.getLikes());
+        }
         films.put(film.getId(), film);
         log.info("Обновлён фильм: {}", film);
         return film;
@@ -56,5 +62,17 @@ public class InMemoryFilmStorage implements FilmStorage {
                 .sorted(Comparator.comparingInt((Film f) -> f.getLikes().size()).reversed())
                 .limit(count)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public void addLike(int filmId, int userId) {
+        films.get(filmId).getLikes().add(userId);
+        log.info("Пользователь id={} поставил лайк фильму id={}", userId, filmId);
+    }
+
+    @Override
+    public void removeLike(int filmId, int userId) {
+        films.get(filmId).getLikes().remove(userId);
+        log.info("Пользователь id={} удалил лайк с фильма id={}", userId, filmId);
     }
 }
