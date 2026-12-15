@@ -11,6 +11,7 @@ import ru.yandex.practicum.filmorate.storage.user.UserStorage;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -60,10 +61,9 @@ public class UserService {
         if (userId == friendId) {
             throw new ValidationException("Нельзя добавить себя в друзья");
         }
-        User user = findById(userId);
-        User friend = findById(friendId);
-        user.getFriends().add(friendId);
-        friend.getFriends().add(userId);
+        findById(userId);
+        findById(friendId);
+        userStorage.addFriend(userId, friendId);
         log.info("Пользователь id={} добавил в друзья id={}", userId, friendId);
     }
 
@@ -72,19 +72,16 @@ public class UserService {
         if (userId == friendId) {
             throw new ValidationException("Нельзя удалить себя из друзей");
         }
-        User user = findById(userId);
-        User friend = findById(friendId);
-        user.getFriends().remove(friendId);
-        friend.getFriends().remove(userId);
+        findById(userId);
+        findById(friendId);
+        userStorage.removeFriend(userId, friendId);
         log.info("Пользователь id={} удалил из друзей id={}", userId, friendId);
     }
 
     public List<User> getFriends(int userId) {
         log.info("Получение друзей пользователя id={}", userId);
         User user = findById(userId);
-        return user.getFriends().stream()
-                .map(this::findById)
-                .collect(Collectors.toList());
+        return userStorage.findByIds(user.getFriends());
     }
 
     public List<User> getCommonFriends(int userId, int otherId) {
@@ -94,10 +91,10 @@ public class UserService {
         }
         User user = findById(userId);
         User other = findById(otherId);
-        return user.getFriends().stream()
+        Set<Integer> commonIds = user.getFriends().stream()
                 .filter(other.getFriends()::contains)
-                .map(this::findById)
-                .collect(Collectors.toList());
+                .collect(Collectors.toSet());
+        return userStorage.findByIds(commonIds);
     }
 
     private void normalizeUser(User user) {

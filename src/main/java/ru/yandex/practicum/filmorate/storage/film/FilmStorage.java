@@ -19,4 +19,8 @@ public interface FilmStorage {
     Collection<Film> findAll();
 
     List<Film> getPopular(int count);
+
+    void addLike(int filmId, int userId);
+
+    void removeLike(int filmId, int userId);
 }
