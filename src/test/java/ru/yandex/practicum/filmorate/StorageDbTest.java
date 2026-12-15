@@ -66,6 +66,10 @@ class StorageDbTest {
         assertThat(mpaStorage.findById(3)).get().extracting(Mpa::getName).isEqualTo("PG-13");
         assertThat(genreStorage.findById(999)).isEmpty();
         assertThat(mpaStorage.findById(999)).isEmpty();
+        assertThat(genreStorage.findByIds(List.of(3, 1, 999)))
+                .extracting(Genre::getId, Genre::getName)
+                .containsExactly(tuple(1, "Комедия"), tuple(3, "Мультфильм"));
+        assertThat(genreStorage.findByIds(List.of())).isEmpty();
     }
 
     @Test
@@ -106,6 +110,10 @@ class StorageDbTest {
         assertThat(userStorage.findAll())
                 .extracting(User::getId)
                 .containsExactly(first.getId(), second.getId());
+        assertThat(userStorage.findByIds(List.of(second.getId(), first.getId(), 999)))
+                .extracting(User::getId)
+                .containsExactly(first.getId(), second.getId());
+        assertThat(userStorage.findByIds(List.of())).isEmpty();
     }
 
     @Test

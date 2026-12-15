@@ -1,7 +1,6 @@
 package ru.yandex.practicum.filmorate.storage.user;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -23,7 +22,6 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @Repository
-@Qualifier("userDbStorage")
 public class UserDbStorage implements UserStorage {
 
     private static final RowMapper<User> USER_MAPPER = (rs, rowNum) -> {
@@ -87,6 +85,18 @@ public class UserDbStorage implements UserStorage {
         }
         attachFriends(users);
         return Optional.of(users.get(0));
+    }
+
+    @Override
+    public List<User> findByIds(Collection<Integer> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        String placeholders = ids.stream().map(id -> "?").collect(Collectors.joining(", "));
+        String sql = "SELECT id, email, login, name, birthday FROM users WHERE id IN (" + placeholders + ") ORDER BY id";
+        List<User> users = jdbc.query(sql, USER_MAPPER, ids.toArray());
+        attachFriends(users);
+        return users;
     }
 
     @Override

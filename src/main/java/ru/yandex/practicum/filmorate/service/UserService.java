@@ -2,7 +2,6 @@ package ru.yandex.practicum.filmorate.service;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
@@ -12,6 +11,7 @@ import ru.yandex.practicum.filmorate.storage.user.UserStorage;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -21,7 +21,7 @@ public class UserService {
     private final UserStorage userStorage;
 
     @Autowired
-    public UserService(@Qualifier("userDbStorage") UserStorage userStorage) {
+    public UserService(UserStorage userStorage) {
         this.userStorage = userStorage;
     }
 
@@ -81,10 +81,7 @@ public class UserService {
     public List<User> getFriends(int userId) {
         log.info("Получение друзей пользователя id={}", userId);
         User user = findById(userId);
-        return user.getFriends().stream()
-                .sorted()
-                .map(this::findById)
-                .collect(Collectors.toList());
+        return userStorage.findByIds(user.getFriends());
     }
 
     public List<User> getCommonFriends(int userId, int otherId) {
@@ -94,11 +91,10 @@ public class UserService {
         }
         User user = findById(userId);
         User other = findById(otherId);
-        return user.getFriends().stream()
+        Set<Integer> commonIds = user.getFriends().stream()
                 .filter(other.getFriends()::contains)
-                .sorted()
-                .map(this::findById)
-                .collect(Collectors.toList());
+                .collect(Collectors.toSet());
+        return userStorage.findByIds(commonIds);
     }
 
     private void normalizeUser(User user) {

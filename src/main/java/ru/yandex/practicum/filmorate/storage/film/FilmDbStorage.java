@@ -1,7 +1,6 @@
 package ru.yandex.practicum.filmorate.storage.film;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -20,17 +19,14 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
 @Repository
-@Qualifier("filmDbStorage")
 public class FilmDbStorage implements FilmStorage {
 
     private static final String FILM_SELECT = "SELECT f.id, f.name, f.description, f.release_date, f.duration, "
@@ -155,13 +151,23 @@ public class FilmDbStorage implements FilmStorage {
         if (film.getGenres() == null || film.getGenres().isEmpty()) {
             return;
         }
-        Set<Integer> seen = new LinkedHashSet<>();
-        for (Genre genre : film.getGenres()) {
-            if (genre == null || !seen.add(genre.getId())) {
-                continue;
-            }
-            jdbc.update("INSERT INTO film_genres (film_id, genre_id) VALUES (?, ?)", film.getId(), genre.getId());
+        List<Integer> genreIds = film.getGenres().stream()
+                .filter(Objects::nonNull)
+                .map(Genre::getId)
+                .distinct()
+                .toList();
+        if (genreIds.isEmpty()) {
+            return;
         }
+        jdbc.batchUpdate(
+                "INSERT INTO film_genres (film_id, genre_id) VALUES (?, ?)",
+                genreIds,
+                genreIds.size(),
+                (ps, genreId) -> {
+                    ps.setInt(1, film.getId());
+                    ps.setInt(2, genreId);
+                }
+        );
     }
 
     private List<Film> queryFilms(String sql, Object... args) {

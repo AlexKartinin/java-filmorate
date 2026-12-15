@@ -2,7 +2,6 @@ package ru.yandex.practicum.filmorate.service;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
@@ -17,9 +16,12 @@ import ru.yandex.practicum.filmorate.storage.user.UserStorage;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -33,8 +35,8 @@ public class FilmService {
     private final MpaStorage mpaStorage;
 
     @Autowired
-    public FilmService(@Qualifier("filmDbStorage") FilmStorage filmStorage,
-                       @Qualifier("userDbStorage") UserStorage userStorage,
+    public FilmService(FilmStorage filmStorage,
+                       UserStorage userStorage,
                        GenreStorage genreStorage,
                        MpaStorage mpaStorage) {
         this.filmStorage = filmStorage;
@@ -119,17 +121,25 @@ public class FilmService {
             film.setGenres(new ArrayList<>());
             return;
         }
-        List<Genre> unique = new ArrayList<>();
-        Set<Integer> seen = new HashSet<>();
+        Set<Integer> genreIds = new LinkedHashSet<>();
         for (Genre genre : film.getGenres()) {
-            if (genre == null || !seen.add(genre.getId())) {
-                continue;
+            if (genre != null) {
+                genreIds.add(genre.getId());
             }
-            int genreId = genre.getId();
-            Genre stored = genreStorage.findById(genreId).orElseThrow(() -> {
+        }
+        if (genreIds.isEmpty()) {
+            film.setGenres(new ArrayList<>());
+            return;
+        }
+        Map<Integer, Genre> genresById = genreStorage.findByIds(genreIds).stream()
+                .collect(Collectors.toMap(Genre::getId, Function.identity()));
+        List<Genre> unique = new ArrayList<>(genreIds.size());
+        for (Integer genreId : genreIds) {
+            Genre stored = genresById.get(genreId);
+            if (stored == null) {
                 log.warn("Жанр с id={} не найден", genreId);
-                return new NotFoundException("Жанр с id=" + genreId + " не найден");
-            });
+                throw new NotFoundException("Жанр с id=" + genreId + " не найден");
+            }
             unique.add(stored);
         }
         film.setGenres(unique);
